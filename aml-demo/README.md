@@ -1,23 +1,19 @@
 # AML Demo for Financial Service Organization
 
-This repository contains a full-stack AML (Anti-Money Laundering) demo application. It includes a synthetic data generator, a FastAPI backend, and a React frontend with a banking dashboard.
+This repository contains a full-stack AML (Anti-Money Laundering) demo application. It includes a synthetic data generator, a FastAPI backend, and a React frontend with a banking dashboard. It supports both **SQLite** (for local testing) and **Oracle Database** (for production/cloud).
 
 ## Features
 
 - **Synthetic Data Generation**: Generates Users, Transactions, and AML Alerts. Supports up to 10 million records.
 - **Backend API**: FastAPI-based REST API to serve data and statistics.
-- **Dashboard**: React-based frontend using Material UI and Recharts to visualize transaction volumes and alerts.
-- **Dockerized**: Ready for deployment on Cloud Run or any Docker-compatible environment.
-
-## Directory Structure
-
-- `backend/`: Python FastAPI application and data generator.
-- `frontend/`: React application (Vite).
-- `Dockerfile`: Multi-stage Dockerfile for the combined application.
+- **Dashboard**: React-based frontend using Material UI and Recharts.
+- **Dual Database Support**:
+  - **SQLite**: Automatic setup for local development.
+  - **Oracle Database**: Connects to Autonomous Database via connection string (wallet-less TLS or mTLS).
 
 ## Quick Start (Docker)
 
-To build and run the application using Docker:
+To build and run locally with SQLite:
 
 1. **Build the image**:
    ```bash
@@ -29,54 +25,65 @@ To build and run the application using Docker:
    docker run -p 8080:8080 -e PORT=8080 aml-demo
    ```
 
-3. **Access the application**:
-   Open [http://localhost:8080](http://localhost:8080) in your browser.
+3. **Access**: [http://localhost:8080](http://localhost:8080)
+
+## Connecting to Oracle Database
+
+To connect the application to an Oracle Autonomous Database, provide the following environment variables:
+
+- `DB_CONNECTION_STRING`: The Oracle connection string (DSN).
+- `DB_USER`: Database username.
+- `DB_PASSWORD`: Database password.
+
+### Example Run with Oracle
+
+```bash
+docker run -p 8080:8080 \
+  -e DB_USER="demo_agent" \
+  -e DB_PASSWORD="Agent_D8m0_next" \
+  -e DB_CONNECTION_STRING="(description=(retry_count=20)(retry_delay=3)(address=(protocol=tcps)(port=1521)(host=tpdwg9ne.adb.us-ashburn-1.oraclecloud.com))(connect_data=(service_name=gfce23053262d16_adbdemo_high.adb.oraclecloud.com))(security=(ssl_server_dn_match=no)))" \
+  aml-demo
+```
 
 ## Data Generation
 
-The application automatically generates 1000 records on startup if the database (`aml.db`) does not exist.
+To generate data in the Oracle Database (or SQLite):
 
-To generate a custom number of records (e.g., 10 million):
+**For SQLite (default):**
+```bash
+cd backend
+python3 data_generator.py --count 1000
+```
 
-1. **Run the script directly**:
-   ```bash
-   cd backend
-   python3 data_generator.py --count 10000000
-   ```
-   *Note: Generating 10 million records will take time and disk space.*
+**For Oracle:**
+```bash
+cd backend
+python3 data_generator.py \
+  --count 10000 \
+  --oracle-user "demo_agent" \
+  --oracle-pwd "Agent_D8m0_next" \
+  --oracle-dsn "(description=...)"
+```
+*Note: Ensure `oracledb` is installed (`pip install -r requirements.txt`).*
 
 ## Deployment to Cloud Run
 
-1. **Build and Push the image**:
+1. **Build and Push**:
    ```bash
    gcloud builds submit --tag gcr.io/YOUR_PROJECT_ID/aml-demo
    ```
 
-2. **Deploy to Cloud Run**:
+2. **Deploy**:
    ```bash
    gcloud run deploy aml-demo \
      --image gcr.io/YOUR_PROJECT_ID/aml-demo \
      --platform managed \
      --allow-unauthenticated \
-     --port 8080
+     --port 8080 \
+     --set-env-vars "DB_USER=demo_agent,DB_PASSWORD=Agent_D8m0_next,DB_CONNECTION_STRING=..."
    ```
 
 ## Development
 
-### Backend
-
-```bash
-cd backend
-pip install -r requirements.txt
-python main.py
-```
-API docs available at `http://localhost:8000/docs`.
-
-### Frontend
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-Frontend available at `http://localhost:5173`.
+- **Backend**: `cd backend && python main.py`
+- **Frontend**: `cd frontend && npm run dev`
