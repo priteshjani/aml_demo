@@ -31,7 +31,7 @@ To build and run locally with SQLite:
 
 To connect the application to an Oracle Autonomous Database, provide the following environment variables:
 
-- `DB_CONNECTION_STRING`: The Oracle connection string (DSN).
+- `DB_CONNECT` (or `DB_CONNECTION_STRING`): The Oracle connection string (DSN).
 - `DB_USER`: Database username.
 - `DB_PASSWORD`: Database password.
 
@@ -39,9 +39,9 @@ To connect the application to an Oracle Autonomous Database, provide the followi
 
 ```bash
 docker run -p 8080:8080 \
-  -e DB_USER="demo_agent" \
+  -e DB_USER="agent_demo" \
   -e DB_PASSWORD="Agent_D8m0_next" \
-  -e DB_CONNECTION_STRING="(description=(retry_count=20)(retry_delay=3)(address=(protocol=tcps)(port=1521)(host=tpdwg9ne.adb.us-ashburn-1.oraclecloud.com))(connect_data=(service_name=gfce23053262d16_adbdemo_high.adb.oraclecloud.com))(security=(ssl_server_dn_match=no)))" \
+  -e DB_CONNECT="(description=(retry_count=20)(retry_delay=3)(address=(protocol=tcps)(port=1521)(host=tpdwg9ne.adb.us-ashburn-1.oraclecloud.com))(connect_data=(service_name=gfce23053262d16_adbdemo_high.adb.oraclecloud.com))(security=(ssl_server_dn_match=no)))" \
   aml-demo
 ```
 
@@ -60,7 +60,7 @@ python3 data_generator.py --count 1000
 cd backend
 python3 data_generator.py \
   --count 10000 \
-  --oracle-user "demo_agent" \
+  --oracle-user "agent_demo" \
   --oracle-pwd "Agent_D8m0_next" \
   --oracle-dsn "(description=...)"
 ```
@@ -68,19 +68,24 @@ python3 data_generator.py \
 
 ## Deployment to Cloud Run
 
+This application is configured to deploy to **Cloud Run** with connectivity to a Shared VPC for accessing the Oracle Database.
+
 1. **Build and Push**:
    ```bash
    gcloud builds submit --tag gcr.io/YOUR_PROJECT_ID/aml-demo
    ```
 
-2. **Deploy**:
+2. **Deploy with Shared VPC**:
    ```bash
    gcloud run deploy aml-demo \
      --image gcr.io/YOUR_PROJECT_ID/aml-demo \
      --platform managed \
      --allow-unauthenticated \
      --port 8080 \
-     --set-env-vars "DB_USER=demo_agent,DB_PASSWORD=Agent_D8m0_next,DB_CONNECTION_STRING=..."
+     --region us-east4 \
+     --vpc-connector=projects/my-service-prj-476616/locations/us-east4/connectors/us-east4-service-connect \
+     --vpc-egress=all-traffic \
+     --set-env-vars="DB_USER=agent_demo,DB_PASSWORD=Agent_D8m0_next,DB_CONNECT=(description=(retry_count=20)(retry_delay=3)(address=(protocol=tcps)(port=1521)(host=tpdwg9ne.adb.us-ashburn-1.oraclecloud.com))(connect_data=(service_name=gfce23053262d16_adbdemo_high.adb.oraclecloud.com))(security=(ssl_server_dn_match=no)))"
    ```
 
 ## Development

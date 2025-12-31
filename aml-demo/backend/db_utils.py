@@ -3,7 +3,7 @@ import sqlite3
 import oracledb
 
 def get_db_type():
-    if os.getenv("DB_CONNECTION_STRING"):
+    if os.getenv("DB_CONNECTION_STRING") or os.getenv("DB_CONNECT"):
         return "ORACLE"
     return "SQLITE"
 
@@ -12,9 +12,10 @@ def get_db_connection(db_path="aml.db"):
     if db_type == "ORACLE":
         user = os.getenv("DB_USER")
         password = os.getenv("DB_PASSWORD")
-        dsn = os.getenv("DB_CONNECTION_STRING")
+        dsn = os.getenv("DB_CONNECTION_STRING") or os.getenv("DB_CONNECT")
+
         if not all([user, password, dsn]):
-            raise ValueError("DB_USER, DB_PASSWORD, and DB_CONNECTION_STRING must be set for Oracle connection")
+            raise ValueError("DB_USER, DB_PASSWORD, and DB_CONNECTION_STRING (or DB_CONNECT) must be set for Oracle connection")
         return oracledb.connect(user=user, password=password, dsn=dsn)
     else:
         conn = sqlite3.connect(db_path)
